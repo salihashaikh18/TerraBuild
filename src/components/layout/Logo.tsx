@@ -1,0 +1,3 @@
+import { Building2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+export default function Logo({light=false}:{light?:boolean}) { return <Link to="/" aria-label="TerraBuild home" className={`inline-flex items-center gap-2.5 ${light?'text-primary-foreground':'text-navy'}`}><span className="bg-primary text-primary-foreground rounded-lg p-2"><Building2 size={26} strokeWidth={1.6}/></span><span className="text-[25px] font-extrabold tracking-[-1px]">Terra<span className={light?'':'text-primary'}>Build</span><span className="block text-[8px] tracking-[.24em] font-semibold leading-3">LAND. VISION. POSSIBILITY.</span></span></Link>; }

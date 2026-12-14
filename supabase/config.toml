@@ -1,0 +1,2 @@
+[functions.terrabuild-auth]
+verify_jwt = false

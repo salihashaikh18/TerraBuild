@@ -1,0 +1,2 @@
+import type { SampleRecord } from '@/types/workspace';
+export function exportCsv(records:SampleRecord[],module:string){const escape=(s:string)=>`"${s.replaceAll('"','""')}"`;const content=[['Sample record','Details','Status','Updated'],...records.map(r=>[r.title,r.detail,r.status,r.updated])].map(row=>row.map(escape).join(',')).join('\n');const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download=`terrabuild-sample-${module}.csv`;a.click();URL.revokeObjectURL(url);}

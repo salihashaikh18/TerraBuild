@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+ :root { --background: 0 0% 100%; --foreground: 215 68% 14%; --navy: 215 68% 14%; --sand: 42 39% 94%; --gold: 41 96% 40%; --success: 142 64% 24%; --primary: 142 64% 24%; --primary-foreground: 0 0% 100%; --secondary: 42 39% 94%; --secondary-foreground: 215 68% 14%; --muted: 42 25% 96%; --muted-foreground: 215 14% 40%; --accent: 42 39% 94%; --accent-foreground: 215 68% 14%; --card: 0 0% 100%; --card-foreground: 215 68% 14%; --popover: 0 0% 100%; --popover-foreground: 215 68% 14%; --border: 214 19% 89%; --input: 214 19% 86%; --ring: 142 64% 24%; --destructive: 0 72% 44%; --destructive-foreground: 0 0% 100%; --radius: .65rem; }
+ body { @apply bg-background text-foreground font-sans antialiased; margin: 0; }
+ h1,h2,h3 { @apply tracking-tight; }
+ button,a,input,select,textarea { -webkit-tap-highlight-color: transparent; }
+ button:focus-visible,a:focus-visible { @apply outline-none ring-2 ring-primary ring-offset-4; }
+ input,select,textarea { @apply w-full rounded-lg border border-input bg-background px-4 py-3 text-base outline-none focus:ring-2 focus:ring-primary; }
+ button:disabled { @apply opacity-50 cursor-not-allowed; }
+ label { @apply block text-sm font-semibold mb-2; }
+ html { scroll-behavior: smooth; }
+}
+@layer components {
+ .section { @apply max-w-[1280px] mx-auto px-6 lg:px-10 py-16 lg:py-20; }
+ .eyebrow { @apply text-primary uppercase tracking-[.2em] text-xs font-bold; }
+ .primary-button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground px-6 py-3 font-semibold text-sm transition-transform hover:-translate-y-0.5 active:translate-y-0; }
+ .secondary-button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-5 py-3 text-sm font-semibold hover:bg-sand; }
+ .section-title { @apply font-display text-4xl lg:text-[44px] leading-tight; }
+ .surface { @apply bg-card rounded-xl border border-border; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *,*::before,*::after { animation: none !important; transition: none !important; } }

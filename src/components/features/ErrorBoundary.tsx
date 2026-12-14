@@ -1,0 +1,4 @@
+import { Component, type ReactNode, type ErrorInfo } from 'react';
+interface Props {children:ReactNode;}
+interface State {failed:boolean;}
+export default class ErrorBoundary extends Component<Props,State>{state:State={failed:false};static getDerivedStateFromError(){return {failed:true};}componentDidCatch(error:Error,info:ErrorInfo){console.error('TerraBuild rendering error',error,info.componentStack);}render(){if(this.state.failed)return <div className="section text-center"><h1 className="section-title">This view could not be loaded.</h1><p className="text-muted-foreground my-6">Refresh the preview and retry. If the problem persists, inspect the browser console.</p><button className="primary-button" onClick={()=>this.setState({failed:false})}>Try again</button></div>;return this.props.children;}}

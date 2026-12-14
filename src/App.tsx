@@ -1,0 +1,28 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false }, mutations: { retry: false } } });
+const DevelopmentDemos = import.meta.env.DEV ? lazy(() => import('@/pages/DevelopmentDemos')) : null;
+import { SessionProvider } from '@/stores/SessionContext';
+import PublicLayout from '@/components/layout/PublicLayout';
+import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
+import ErrorBoundary from '@/components/features/ErrorBoundary';
+const Home=lazy(()=>import('@/pages/Home'));
+const About=lazy(()=>import('@/pages/About'));
+const Services=lazy(()=>import('@/pages/Services'));
+const Resources=lazy(()=>import('@/pages/Resources'));
+const Contact=lazy(()=>import('@/pages/Contact'));
+const Terms=lazy(()=>import('@/pages/Terms'));
+const Properties=lazy(()=>import('@/pages/Properties'));
+const PropertyDetail=lazy(()=>import('@/pages/PropertyDetail'));
+const Login=lazy(()=>import('@/pages/Login'));
+const Register=lazy(()=>import('@/pages/Register'));
+const Password=lazy(()=>import('@/pages/Password'));
+const Dashboard=lazy(()=>import('@/pages/Dashboard'));
+const WorkspaceModule=lazy(()=>import('@/pages/WorkspaceModule'));
+const Profile=lazy(()=>import('@/pages/Profile'));
+const Notifications=lazy(()=>import('@/pages/Notifications'));
+const NotFound=lazy(()=>import('@/pages/NotFound'));
+const BuildStatus=lazy(()=>import('@/pages/BuildStatus'));
+export default function App(){return <ErrorBoundary><QueryClientProvider client={queryClient}><BrowserRouter><SessionProvider><Suspense fallback={<div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-sand"><div className="w-9 h-9 rounded-full border-2 border-border border-t-primary animate-spin"/><p className="text-sm text-muted-foreground">Loading TerraBuild…</p></div>}><Routes><Route element={<PublicLayout/>}><Route index element={<Home/>}/><Route path="about" element={<About/>}/><Route path="services" element={<Services/>}/><Route path="resources" element={<Resources/>}/><Route path="resources/:article" element={<Resources/>}/><Route path="contact" element={<Contact/>}/>{DevelopmentDemos&&<Route path="development/demos" element={<DevelopmentDemos/>}/>} <Route path="terms" element={<Terms/>}/><Route path="properties" element={<Properties/>}/><Route path="properties/:id" element={<PropertyDetail/>}/><Route path="build-status" element={<BuildStatus/>}/></Route><Route path="/login" element={<Login/>}/><Route path="/admin-login" element={<Login admin/>}/><Route path="/register" element={<Register/>}/><Route path="/forgot-password" element={<Password/>}/><Route path="/reset-password" element={<Password reset/>}/><Route path="/change-password" element={<Password change/>}/><Route path="/:role" element={<WorkspaceLayout/>}><Route index element={<Navigate to="dashboard" replace/>}/><Route path="dashboard" element={<Dashboard/>}/><Route path="profile" element={<Profile/>}/><Route path="notifications" element={<Notifications/>}/><Route path=":module" element={<WorkspaceModule/>}/></Route><Route path="*" element={<NotFound/>}/></Routes></Suspense><Toaster position="top-right" richColors closeButton/></SessionProvider></BrowserRouter></QueryClientProvider></ErrorBoundary>;}

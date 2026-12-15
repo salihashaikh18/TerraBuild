@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/api';
 import { ROLES } from '@/constants/data';
+import { registrationPasswordSchema } from '@/lib/validations';
 import type { AccountContext, RegistrationDetails, TerraSession } from '@/types/auth';
 import type { User } from '@supabase/supabase-js';
 export function mapUser(user: User, account: AccountContext, expires: number): TerraSession {
@@ -15,22 +16,33 @@ export async function validateSession(): Promise<TerraSession | null> {
  const { data, error: roleError } = await supabase.rpc('terrabuild_account_context');
  if (roleError) throw new Error('Unable to verify your role. Please try again.');
  const account = (data as AccountContext[] | null)?.[0];
- if (!account || !ROLES.some(r => r.id === account.role) || (account.is_demo && !import.meta.env.DEV)) return null;
+ if (!account || !ROLES.some(r => r.id === account.role) || (account.is_demo && !import.meta.env.DEV)) {
+  await supabase.auth.signOut({ scope: 'local' });
+  return null;
+ }
  return mapUser(user, account, (session.expires_at || 0) * 1000);
 }
 export async function completeRegistration(details: RegistrationDetails, token: string, password: string) {
+ if (!registrationPasswordSchema.safeParse(password).success) {
+  throw new Error('Password must be exactly 8 characters combining letters and numbers.');
+ }
  const { error } = await supabase.auth.verifyOtp({ email: details.email, token, type: 'email' });
  if (error) throw new Error('Verification code is invalid or expired. Request a new code.');
- const { error: passwordError } = await supabase.auth.updateUser({ password });
- if (passwordError) throw passwordError;
- const { error: profileError } = await supabase.rpc('terrabuild_complete_registration', {
-  p_username: details.username, p_name: details.name, p_mobile: details.mobile.replace(/[\s-]/g, ''), p_role: details.role,
- });
- if (profileError) throw new Error(profileError.code === '23505' ? 'An account already uses this username or mobile number. Log in if you already registered.' : profileError.message);
- const { error: revokeError } = await supabase.rpc('terrabuild_revoke_sessions');
- if (revokeError) throw revokeError;
- const { error: logoutError } = await supabase.auth.signOut({ scope: 'global' });
- if (logoutError) throw logoutError;
+ try {
+  const { error: passwordError } = await supabase.auth.updateUser({ password });
+  if (passwordError) throw passwordError;
+  const { error: profileError } = await supabase.rpc('terrabuild_complete_registration', {
+   p_username: details.username, p_name: details.name, p_mobile: details.mobile.replace(/[\s-]/g, ''), p_role: details.role,
+  });
+  if (profileError) throw new Error(profileError.code === '23505' ? 'An account already uses this username or mobile number. Log in if you already registered.' : profileError.message);
+  const { error: revokeError } = await supabase.rpc('terrabuild_revoke_sessions');
+  if (revokeError) throw revokeError;
+  const { error: logoutError } = await supabase.auth.signOut({ scope: 'global' });
+  if (logoutError) throw logoutError;
+ } catch (e) {
+  await supabase.auth.signOut({ scope: 'local' });
+  throw e;
+ }
 }
 export async function recoverPassword(email: string, token: string, password: string) {
  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' });

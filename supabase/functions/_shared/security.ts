@@ -35,7 +35,9 @@ export async function verifyCaptcha(proof: unknown) {
  return data === true;
 }
 export function sessionId(token: string): string {
- const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { session_id?: string };
+ const payload = token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/') || '';
+ const padded = payload.padEnd(Math.ceil(payload.length / 4) * 4, '=');
+ const claims = JSON.parse(atob(padded)) as { session_id?: string };
  if (!claims.session_id || !/^[a-f0-9-]{36}$/i.test(claims.session_id)) throw new Error('Invalid backend session.');
  return claims.session_id;
 }

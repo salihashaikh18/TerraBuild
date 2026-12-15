@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase, setRememberSession } from '@/lib/api';
+import { supabase, setRememberSession, clearRememberSession } from '@/lib/api';
 import { authenticate } from '@/lib/authGateway';
 import { validateSession } from '@/lib/auth';
 import type { LoginCredentials, TerraSession } from '@/types/auth';
@@ -17,13 +17,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
  const refresh = useCallback(async () => {
   const request = ++revision.current;
   const verified = await validateSession();
-  if (mounted.current && request === revision.current) { setSession(verified); setLoading(false); }
- }, []);
+  if (mounted.current && request === revision.current) {
+   if (!verified) queryClient.clear();
+   setSession(verified);
+   setLoading(false);
+  }
+ }, [queryClient]);
  const logout = useCallback(async () => {
   const { error: revokeError } = await supabase.rpc('terrabuild_revoke_sessions');
-  if (revokeError) throw new Error('Unable to revoke your session. Reconnect and try again.');
+  if (revokeError) {
+   const { data: { user }, error: userError } = await supabase.auth.getUser();
+   if (!userError && user) throw new Error('Unable to revoke your session. Reconnect and try again.');
+  }
   const { error } = await supabase.auth.signOut({ scope: 'global' });
-  if (error) throw new Error('Unable to end your session. Check your connection and try again.');
+  if (error) {
+   const { data: { user }, error: userError } = await supabase.auth.getUser();
+   if (!userError && user) throw new Error('Unable to end your session. Check your connection and try again.');
+   await supabase.auth.signOut({ scope: 'local' });
+  }
+  clearRememberSession();
   revision.current += 1; setSession(null); setRecovery(false); queryClient.clear();
  }, [queryClient]);
  const signIn = useCallback(async (credentials: LoginCredentials) => {
@@ -42,7 +54,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
  useEffect(() => {
   mounted.current = true;
   localStorage.removeItem('terrabuild-demo'); // Remove the former forgeable simulated session.
-  const fail = () => { if (mounted.current) { revision.current += 1; setSession(null); setLoading(false); } };
+  const fail = () => { if (mounted.current) { revision.current += 1; queryClient.clear(); setSession(null); setLoading(false); } };
   void supabase.auth.getSession().then(({ data, error }) => {
    if (error || !data.session) { if (mounted.current) setLoading(false); return; }
    void refresh().catch(fail);
@@ -67,14 +79,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    });
   };
   const activity = () => { clearTimeout(idle); idle = setTimeout(expire, 30 * 60_000); };
-  const verify = () => { void refresh().catch(() => { setSession(null); toast.error('Session verification failed. Please log in again.'); }); };
+  const verify = () => {
+   void refresh().catch(() => {
+    void supabase.auth.signOut({ scope: 'local' });
+    queryClient.clear();
+    setSession(null);
+    toast.error('Session verification failed. Please log in again.');
+   });
+  };
+  const onVisibility = () => { if (document.visibilityState === 'visible') verify(); };
   activity();
   const interval = setInterval(verify, 60_000);
   const events = ['pointerdown', 'keydown', 'touchstart'] as const;
   events.forEach(event => window.addEventListener(event, activity, { passive: true }));
-  document.addEventListener('visibilitychange', verify);
-  return () => { clearTimeout(idle); clearInterval(interval); events.forEach(event => window.removeEventListener(event, activity)); document.removeEventListener('visibilitychange', verify); };
- }, [session?.id, refresh, logout]);
+  document.addEventListener('visibilitychange', onVisibility);
+  return () => { clearTimeout(idle); clearInterval(interval); events.forEach(event => window.removeEventListener(event, activity)); document.removeEventListener('visibilitychange', onVisibility); };
+ }, [session?.id, refresh, logout, queryClient]);
  return <Context.Provider value={{ session, loading, recovery, signIn, logout, refresh }}>{children}</Context.Provider>;
 }
 export function useSession() { const context = useContext(Context); if (!context) throw new Error('SessionProvider is required'); return context; }

@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
    const { data: account, error: roleError } = await admin.from('terrabuild_accounts').select('role,active,is_demo').eq('user_id', data.user.id).maybeSingle();
    if (roleError) throw new Error('Unable to verify role.');
    if (!account?.active || (account.is_demo && !developmentOrigin(req)) || (body.demoOnly && !account.is_demo) || (body.expectedRole && body.expectedRole !== account.role)) {
-    await client.auth.signOut({ scope: 'local' });
+    await client.auth.signOut({ scope: 'global' });
     return jsonResponse({ error: 'This account is not authorized for the requested workspace. Demo access is disabled in production.' }, 403);
    }
    const { error: sessionError } = await admin.from('terrabuild_login_sessions').insert({ session_id: sessionId(data.session.access_token), user_id: data.user.id, is_development: account.is_demo && developmentOrigin(req) });
@@ -54,9 +54,16 @@ Deno.serve(async (req: Request) => {
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity) || identity.length > 254) return jsonResponse({ error: 'Enter a valid email address.' }, 400);
   if (action === 'register') {
+   const name = String(body.name || '').trim();
    const username = String(body.username || '').trim().toLowerCase();
-   const mobile = String(body.mobile || '').replace(/[\s-]/g, '');
-   if (!publicRoles.includes(String(body.role)) || !/^[a-z0-9_]{3,32}$/.test(username) || !/^\+?[0-9]{10,15}$/.test(mobile) || String(body.name || '').trim().length < 2) return jsonResponse({ error: 'Check your registration details. Admin and legal accounts require authorization.' }, 400);
+   const mobile = String(body.mobile || '');
+   const password = typeof body.password === 'string' ? body.password : '';
+   const confirm = typeof body.confirm === 'string' ? body.confirm : password;
+   const validName = name.length >= 2 && name.length <= 100 && /^[A-Za-z]+(?: +[A-Za-z]+)*$/.test(name);
+   const validUsername = /^[a-z]{3,32}$/.test(username);
+   const validMobile = /^[0-9]{10}$/.test(mobile);
+   const validPassword = /^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8}$/.test(password) && password === confirm;
+   if (!publicRoles.includes(String(body.role)) || !validName || !validUsername || !validMobile || !validPassword) return jsonResponse({ error: 'Check your registration details. Admin and legal accounts require authorization.' }, 400);
    const { data: usernames, error: uError } = await admin.from('terrabuild_accounts').select('user_id').eq('username', username).limit(1);
    const { data: mobiles, error: mError } = await admin.from('terrabuild_accounts').select('user_id').eq('mobile', mobile).limit(1);
    const { data: emails, error: eError } = await admin.from('user_profiles').select('id').eq('email', identity).limit(1);
